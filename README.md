@@ -5,7 +5,7 @@ A lightweight sticky-notes panel for DSH (DeepSeek Harness). It adds an entry to
 ## Plugin Info
 
 - **Package name**: `@oakzhong/dsh-sticky-notes`
-- **Version**: `1.1.0`
+- **Version**: `1.1.4`
 - **Entry**: `index.js` (package / Host half) and `client.js` (Client half); the UI entry is the left sidebar item **Sticky notes**
 - **Type**: DSH Cordis bundle, Client-side plugin (`dsh.client.platform: web`, `immediately: true`); the Host half is a no-op, all UI and logic live in the Client
 
@@ -32,7 +32,7 @@ A lightweight sticky-notes panel for DSH (DeepSeek Harness). It adds an entry to
 
 ### 2. Browsing & display
 
-- Cards are laid out in a responsive grid with generous sizing (minimum 260 × 230), leaving ample room for title and body.
+- Cards are laid out in a fixed 4-per-row grid (drops to 3/2/1 columns on narrow screens), leaving ample room for title and body.
 - A card's footer shows **creation time / update time** on the same row.
 - **Search** filters notes fuzzily by title or body.
 - **Zoom** via `−` / percentage / `+` in the toolbar, ranging from 60% to 200%; clicking the percentage resets to 100%.
@@ -82,3 +82,8 @@ dsh-sticky-notes/
 2. Click **Sticky notes** in the left sidebar.
 3. Click **New note** to start writing; the title and body can be edited at any time and are saved automatically.
 4. Use the color buttons to distinguish notes, search to find them quickly, and zoom to adjust card size.
+
+### Archive
+- The 📁 button on a note archives it; archived notes are hidden from the main list and shown in the "Archived" view.
+- The "Archived (N)" button switches views; archived cards offer ↩ unarchive and ✕ delete forever (irreversible, with confirmation).
+- Archive state is saved with each note in localStorage and is included in import/export.

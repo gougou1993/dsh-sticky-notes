@@ -38,6 +38,9 @@ window.__ModuleLoader__.load({
       count: '共 {count} 张',
       saved: '已自动保存',
       clearAll: '清空全部',
+      archive: '归档', archived: '已归档', unarchive: '取消归档', archiveConfirm: '确定归档这张便利贴？',
+      noArchived: '归档箱是空的。', archivedCount: '{count} 张已归档', restoreOk: '已恢复到便利贴列表', archiveOk: '已归档',
+      deleteForever: '彻底删除', deleteForeverConfirm: '彻底删除不可恢复，确定？',
       clearConfirm: '确定清空所有便利贴吗？',
       zoomOut: '缩小', zoomIn: '放大', zoomReset: '重置缩放', zoom: '缩放',
       pin: '置顶', unpin: '取消置顶',
@@ -62,6 +65,9 @@ window.__ModuleLoader__.load({
       count: '{count} notes',
       saved: 'Saved automatically',
       clearAll: 'Clear all',
+      archive: 'Archive', archived: 'Archived', unarchive: 'Unarchive', archiveConfirm: 'Archive this note?',
+      noArchived: 'Archive is empty.', archivedCount: '{count} archived', restoreOk: 'Restored to notes', archiveOk: 'Archived',
+      deleteForever: 'Delete forever', deleteForeverConfirm: 'Permanent deletion cannot be undone. Continue?',
       clearConfirm: 'Clear all sticky notes?',
       zoomOut: 'Zoom out', zoomIn: 'Zoom in', zoomReset: 'Reset zoom', zoom: 'Zoom',
       pin: 'Pin', unpin: 'Unpin',
@@ -128,7 +134,10 @@ window.__ModuleLoader__.load({
 .dshNotes-zoom .dshNotes-btn{padding:5px 10px;min-width:32px}
 .dshNotes-zoomLabel{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:11px;min-width:44px;text-align:center;cursor:pointer;font-family:inherit;padding:5px 2px;border-radius:6px}
 .dshNotes-zoomLabel:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-.dshNotes-grid{flex:1 1 auto;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;align-content:start;padding:4px 4px 24px}
+.dshNotes-grid{flex:1 1 auto;overflow-y:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-content:start;padding:4px 4px 24px}
+@media(max-width:1200px){.dshNotes-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.dshNotes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.dshNotes-grid{grid-template-columns:1fr}}
 .dshNotes-note{position:relative;display:flex;flex-direction:column;min-height:230px;border-radius:5px 5px 12px 12px;padding:18px 18px 12px;box-sizing:border-box;box-shadow:0 4px 14px rgba(0,0,0,.16);color:#3a3222}
 .dshNotes-note.dshNotes-pinned{box-shadow:0 4px 18px rgba(214,158,46,.55);outline:2px solid rgba(214,158,46,.7)}
 .dshNotes-pin{position:absolute;top:6px;right:6px;z-index:2;border:0;background:transparent;cursor:pointer;font-size:14px;line-height:1;padding:2px;border-radius:5px;opacity:.55}
@@ -146,6 +155,10 @@ window.__ModuleLoader__.load({
 .dshNotes-note:hover .dshNotes-actions,.dshNotes-note:focus-within .dshNotes-actions{opacity:1}
 .dshNotes-dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer;padding:0}
 .dshNotes-dot-active{outline:2px solid rgba(0,0,0,.45);outline-offset:1px}
+
+.dshNotes-archive{border:0;background:transparent;color:#7a6a3a;cursor:pointer;font-size:13px;line-height:1;padding:2px 5px;border-radius:5px}
+.dshNotes-archiveOn{background:var(--dsw-alias-brand-primary);color:#fff}
+.dshNotes-archived{opacity:.75}
 .dshNotes-del{margin-left:auto;border:0;background:transparent;color:#7a3a2a;cursor:pointer;font-size:14px;line-height:1;padding:2px 5px;border-radius:5px}
 .dshNotes-del:hover{background:rgba(0,0,0,.10)}
 .dshNotes-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:180px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:13px;padding:20px}
@@ -187,8 +200,8 @@ window.__ModuleLoader__.load({
         ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
     }
 
-    function NoteCard({ note, onChange, onDelete }) {
-      return h('div', { className: 'dshNotes-note' + (note.pinned ? ' dshNotes-pinned' : ''), style: { background: note.color } },
+    function NoteCard({ note, onChange, onDelete, onArchive }) {
+      return h('div', { className: 'dshNotes-note' + (note.pinned ? ' dshNotes-pinned' : '') + (note.archived ? ' dshNotes-archived' : ''), style: { background: note.color } },
         h('button', {
           type: 'button', className: 'dshNotes-pin' + (note.pinned ? ' dshNotes-pinOn' : ''),
           title: note.pinned ? t('unpin') : t('pin'), 'aria-label': note.pinned ? t('unpin') : t('pin'),
@@ -218,10 +231,18 @@ window.__ModuleLoader__.load({
             title: t('color'), 'aria-label': t('color'),
             onClick: () => onChange({ color: c }),
           })),
+          onArchive
+            ? h('button', {
+                type: 'button', className: 'dshNotes-archive',
+                title: note.archived ? t('unarchive') : t('archive'),
+                'aria-label': note.archived ? t('unarchive') : t('archive'),
+                onClick: onArchive,
+              }, note.archived ? '↩' : '📁')
+            : null,
           h('button', {
-            type: 'button', className: 'dshNotes-del', title: t('delete'),
-            'aria-label': t('delete'),
-            onClick: () => { if (window.confirm(t('clearConfirm'))) onDelete() },
+            type: 'button', className: 'dshNotes-del', title: note.archived ? t('deleteForever') : t('delete'),
+            'aria-label': note.archived ? t('deleteForever') : t('delete'),
+            onClick: () => { if (window.confirm(note.archived ? t('deleteForeverConfirm') : t('clearConfirm'))) onDelete() },
           }, '✕')
         )
       )
@@ -232,6 +253,7 @@ window.__ModuleLoader__.load({
       const [notes, setNotes] = useState(readNotes)
       const [query, setQuery] = useState('')
       const [zoom, setZoom] = useState(1)
+      const [showArchived, setShowArchived] = useState(false)
       const fileRef = useRef(null)
       const first = useRef(true)
       useEffect(() => {
@@ -268,6 +290,7 @@ window.__ModuleLoader__.load({
             text: String(n.text || ''),
             color: COLORS.indexOf(n.color) >= 0 ? n.color : COLORS[i % COLORS.length],
             pinned: Boolean(n.pinned),
+            archived: Boolean(n.archived),
             createdAt: Number(n.createdAt) || now,
             updatedAt: Number(n.updatedAt) || now,
           }))
@@ -288,21 +311,32 @@ window.__ModuleLoader__.load({
       const clearAll = useCallback(() => {
         if (notes.length && window.confirm(t('clearConfirm'))) setNotes([])
       }, [notes.length])
+      const archivedCount = useMemo(() => notes.filter((n) => n.archived).length, [notes])
+      const archiveNote = useCallback((id) => {
+        if (!window.confirm(t('archiveConfirm'))) return
+        changeNote(id, { archived: true })
+        window.alert(t('archiveOk'))
+      }, [changeNote])
+      const unarchiveNote = useCallback((id) => {
+        changeNote(id, { archived: false })
+        window.alert(t('restoreOk'))
+      }, [changeNote])
       const zoomIn = useCallback(() => setZoom((z) => Math.min(2, Math.round((z + 0.1) * 10) / 10)), [])
       const zoomOut = useCallback(() => setZoom((z) => Math.max(0.6, Math.round((z - 0.1) * 10) / 10)), [])
       const zoomReset = useCallback(() => setZoom(1), [])
 
       const filtered = useMemo(() => {
         const q = query.trim().toLowerCase()
+        const pool = notes.filter((n) => Boolean(n.archived) === showArchived)
         const match = q
-          ? notes.filter((n) =>
+          ? pool.filter((n) =>
               (n.heading || '').toLowerCase().indexOf(q) >= 0 ||
               n.text.toLowerCase().indexOf(q) >= 0
             )
-          : notes.slice()
+          : pool.slice()
         // Pinned notes first, then preserve the original order within each group.
         return match.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
-      }, [notes, query])
+      }, [notes, query, showArchived])
 
       return h('div', { className: 'dshNotes-root' },
         h('div', { className: 'dshNotes-head' },
@@ -315,7 +349,12 @@ window.__ModuleLoader__.load({
             placeholder: t('search'),
             onChange: (e) => setQuery(e.target.value),
           }),
-          h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btn-primary', onClick: addNote }, '+ ' + t('add')),
+          showArchived ? null : h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btn-primary', onClick: addNote }, '+ ' + t('add')),
+          h('button', {
+            type: 'button', className: 'dshNotes-btn' + (showArchived ? ' dshNotes-archiveOn' : ''),
+            title: t('archived'),
+            onClick: () => setShowArchived((v) => !v),
+          }, (showArchived ? '◀ ' + t('title') : '📁 ' + t('archived') + ' (' + archivedCount + ')')),
           h('button', { type: 'button', className: 'dshNotes-btn', title: t('export'), onClick: exportNotes }, t('export')),
           h('button', { type: 'button', className: 'dshNotes-btn', title: t('import'), onClick: () => fileRef.current && fileRef.current.click() }, t('import')),
           h('input', { ref: fileRef, type: 'file', accept: '.json,application/json', style: { display: 'none' }, onChange: importNotes }),
@@ -326,16 +365,17 @@ window.__ModuleLoader__.load({
           )
         ),
         h('div', { className: 'dshNotes-meta' },
-          h('span', null, fmt(t('count'), { count: notes.length })),
+          h('span', null, fmt(t('count'), { count: showArchived ? archivedCount : notes.length - archivedCount })),
           h('span', null, t('saved'))
         ),
         h('div', { className: 'dshNotes-grid', style: { zoom: zoom } },
           filtered.length === 0
-            ? h('div', { className: 'dshNotes-empty' }, query.trim() ? t('noMatches') : t('empty'))
+            ? h('div', { className: 'dshNotes-empty' }, query.trim() ? t('noMatches') : (showArchived ? t('noArchived') : t('empty')))
             : filtered.map((n) => h(NoteCard, {
                 key: n.id, note: n,
                 onChange: (patch) => changeNote(n.id, patch),
                 onDelete: () => deleteNote(n.id),
+                onArchive: showArchived ? () => unarchiveNote(n.id) : () => archiveNote(n.id),
               }))
         )
       )
