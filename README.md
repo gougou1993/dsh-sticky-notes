@@ -5,7 +5,7 @@ A lightweight sticky-notes panel for DSH (DeepSeek Harness). It adds an entry to
 ## Plugin Info
 
 - **Package name**: `@oakzhong/dsh-sticky-notes`
-- **Version**: `1.1.4`
+- **Version**: `1.1.5`
 - **Entry**: `index.js` (package / Host half) and `client.js` (Client half); the UI entry is the left sidebar item **Sticky notes**
 - **Type**: DSH Cordis bundle, Client-side plugin (`dsh.client.platform: web`, `immediately: true`); the Host half is a no-op, all UI and logic live in the Client
 

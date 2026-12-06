@@ -101,6 +101,8 @@ window.__ModuleLoader__.load({
             heading: typeof n.heading === 'string' ? n.heading : '',
             text: typeof n.text === 'string' ? n.text : '',
             color: COLORS.indexOf(n.color) >= 0 ? n.color : COLORS[0],
+            pinned: Boolean(n.pinned),
+            archived: Boolean(n.archived),
             createdAt: Number(n.createdAt) || Date.now(),
             updatedAt: Number(n.updatedAt) || Date.now(),
           }))

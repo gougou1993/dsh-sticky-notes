@@ -5,7 +5,7 @@
 ## 插件信息
 
 - **包名**：`@oakzhong/dsh-sticky-notes`
-- **版本**：`1.1.4`
+- **版本**：`1.1.5`
 - **入口**：`index.js`（包 / Host 半部）与 `client.js`（Client 半部）；界面入口为左侧栏「便利贴」
 - **类型**：DSH Cordis bundle，Client 端插件（`dsh.client.platform: web`、`immediately: true`）；Host 半部为空实现，全部 UI 与逻辑在 Client
 
