@@ -5,7 +5,7 @@ A lightweight sticky-notes panel for DSH (DeepSeek Harness). It adds an entry to
 ## Plugin Info
 
 - **Package name**: `@oakzhong/dsh-sticky-notes`
-- **Version**: `1.1.5`
+- **Version**: `1.1.6`
 - **Entry**: `index.js` (package / Host half) and `client.js` (Client half); the UI entry is the left sidebar item **Sticky notes**
 - **Type**: DSH Cordis bundle, Client-side plugin (`dsh.client.platform: web`, `immediately: true`); the Host half is a no-op, all UI and logic live in the Client
 
@@ -87,3 +87,6 @@ dsh-sticky-notes/
 - The 📁 button on a note archives it; archived notes are hidden from the main list and shown in the "Archived" view.
 - The "Archived (N)" button switches views; archived cards offer ↩ unarchive and ✕ delete forever (irreversible, with confirmation).
 - Archive state is saved with each note in localStorage and is included in import/export.
+
+## Publishing (GitHub Actions)
+`.github/workflows/release.yml` runs when you push a version tag (e.g. `v1.1.6`): it reads the version from `package.json`, and if that version is not yet on npm it publishes with `npm publish --access public` and creates a GitHub Release from that tag (auto-generated notes). Already-published versions are skipped to avoid duplicates. Requires a repo Secret `NPM_TOKEN` (npm publish token); `GITHUB_TOKEN` is provided automatically.
