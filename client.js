@@ -168,10 +168,10 @@ window.__ModuleLoader__.load({
 .dshNotes-archiveOn{background:var(--dsw-alias-brand-primary);color:#fff}
 .dshNotes-archived{opacity:.75}
 .dshNotes-headRow{display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 0 auto;margin-bottom:2px}
-.dshNotes-check{display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;line-height:1;width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.12);transition:background .15s}
+.dshNotes-check{display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;line-height:1;padding:2px 4px;border-radius:6px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.12);transition:background .15s;min-height:20px;box-sizing:border-box}
 .dshNotes-check:hover{background:rgba(255,255,255,.85)}
 .dshNotes-check:has(input:checked){background:#ff6b35;border-color:#ff6b35}
-.dshNotes-check input{width:15px;height:15px;cursor:pointer;accent-color:#fff;margin:0}
+.dshNotes-check input{width:15px;height:15px;cursor:pointer;accent-color:#fff;margin:0;display:block}
 .dshNotes-pin{flex:0 0 auto;position:relative;z-index:1;border:0;background:transparent;cursor:pointer;font-size:14px;line-height:1;padding:2px;border-radius:6px;opacity:.55;width:22px;height:22px;display:flex;align-items:center;justify-content:center}
 .dshNotes-pin:hover{opacity:1;background:rgba(255,255,255,.5)}
 .dshNotes-pinOn{opacity:1}
@@ -223,13 +223,6 @@ window.__ModuleLoader__.load({
     function NoteCard({ note, onChange, onDelete, onArchive, selected, onToggleSelect }) {
       return h('div', { className: 'dshNotes-note' + (note.pinned ? ' dshNotes-pinned' : '') + (note.archived ? ' dshNotes-archived' : '') + (selected ? ' dshNotes-selected' : ''), style: { background: note.color } },
         h('div', { className: 'dshNotes-headRow' },
-          h('label', { className: 'dshNotes-check', title: selected ? t('deselectAll') : t('selectAll') },
-            h('input', {
-              type: 'checkbox', checked: !!selected,
-              onChange: () => onToggleSelect && onToggleSelect(note.id),
-              'aria-label': selected ? t('deselectAll') : t('selectAll'),
-            })
-          ),
           h('input', {
             className: 'dshNotes-heading', type: 'text',
             value: note.heading,
@@ -268,6 +261,13 @@ window.__ModuleLoader__.load({
                 onClick: onArchive,
               }, note.archived ? '↩' : '📁')
             : null,
+          h('label', { className: 'dshNotes-check', title: selected ? t('deselectAll') : t('selectAll') },
+            h('input', {
+              type: 'checkbox', checked: !!selected,
+              onChange: () => onToggleSelect && onToggleSelect(note.id),
+              'aria-label': selected ? t('deselectAll') : t('selectAll'),
+            })
+          ),
           h('button', {
             type: 'button', className: 'dshNotes-del', title: note.archived ? t('deleteForever') : t('delete'),
             'aria-label': note.archived ? t('deleteForever') : t('delete'),
