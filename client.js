@@ -152,12 +152,8 @@ window.__ModuleLoader__.load({
 @media(max-width:600px){.dshNotes-grid{grid-template-columns:1fr}}
 .dshNotes-note{position:relative;display:flex;flex-direction:column;min-height:230px;border-radius:5px 5px 12px 12px;padding:18px 18px 12px;box-sizing:border-box;box-shadow:0 4px 14px rgba(0,0,0,.16);color:#3a3222}
 .dshNotes-note.dshNotes-pinned{box-shadow:0 4px 18px rgba(214,158,46,.55);outline:2px solid rgba(214,158,46,.7)}
-.dshNotes-pin{position:absolute;top:6px;right:6px;z-index:2;border:0;background:transparent;cursor:pointer;font-size:14px;line-height:1;padding:2px;border-radius:5px;opacity:.55}
-.dshNotes-pin:hover{opacity:1}
-.dshNotes-pinOn{opacity:1}
-.dshNotes-heading{padding-right:26px}
 .dshNotes-note:after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(180deg,rgba(0,0,0,.04),rgba(0,0,0,.10));border-radius:0 0 10px 10px;pointer-events:none}
-.dshNotes-heading{flex:0 0 auto;border:0;outline:0;background:transparent;color:inherit;font-family:inherit;font-size:18px;font-weight:700;line-height:1.4;width:100%;box-sizing:border-box;padding:0 0 8px;border-bottom:1px solid rgba(0,0,0,.12)}
+.dshNotes-heading{flex:0 0 auto;border:0;outline:0;background:transparent;color:inherit;font-family:inherit;font-size:18px;font-weight:700;line-height:1.4;flex:1 1 auto;min-width:0;box-sizing:border-box;padding:0 4px 8px;border-bottom:1px solid rgba(0,0,0,.12)}
 .dshNotes-heading::placeholder{color:rgba(58,50,34,.55)}
 .dshNotes-text{flex:1 1 auto;resize:none;border:0;outline:0;background:transparent;color:inherit;font-family:inherit;font-size:15px;line-height:1.55;width:100%;box-sizing:border-box;padding:12px 0 6px;min-height:70px}
 .dshNotes-text::placeholder{color:rgba(58,50,34,.45)}
@@ -171,8 +167,14 @@ window.__ModuleLoader__.load({
 .dshNotes-archive{border:0;background:transparent;color:#7a6a3a;cursor:pointer;font-size:13px;line-height:1;padding:2px 5px;border-radius:5px}
 .dshNotes-archiveOn{background:var(--dsw-alias-brand-primary);color:#fff}
 .dshNotes-archived{opacity:.75}
-.dshNotes-check{position:absolute;top:6px;left:8px;z-index:2;cursor:pointer;line-height:1}
-.dshNotes-check input{width:16px;height:16px;cursor:pointer;accent-color:#ff6b35}
+.dshNotes-headRow{display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 0 auto;margin-bottom:2px}
+.dshNotes-check{display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;line-height:1;width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.12);transition:background .15s}
+.dshNotes-check:hover{background:rgba(255,255,255,.85)}
+.dshNotes-check:has(input:checked){background:#ff6b35;border-color:#ff6b35}
+.dshNotes-check input{width:15px;height:15px;cursor:pointer;accent-color:#fff;margin:0}
+.dshNotes-pin{flex:0 0 auto;position:relative;z-index:1;border:0;background:transparent;cursor:pointer;font-size:14px;line-height:1;padding:2px;border-radius:6px;opacity:.55;width:22px;height:22px;display:flex;align-items:center;justify-content:center}
+.dshNotes-pin:hover{opacity:1;background:rgba(255,255,255,.5)}
+.dshNotes-pinOn{opacity:1}
 .dshNotes-selected{outline:2px solid #ff6b35;outline-offset:1px}
 .dshNotes-bulkBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 8px;margin-bottom:8px;border-radius:8px;background:var(--dsw-alias-bg-layer-2)}
 .dshNotes-bulkCount{font-size:12px;font-weight:600;color:var(--dsw-alias-brand-primary)}
@@ -220,24 +222,26 @@ window.__ModuleLoader__.load({
 
     function NoteCard({ note, onChange, onDelete, onArchive, selected, onToggleSelect }) {
       return h('div', { className: 'dshNotes-note' + (note.pinned ? ' dshNotes-pinned' : '') + (note.archived ? ' dshNotes-archived' : '') + (selected ? ' dshNotes-selected' : ''), style: { background: note.color } },
-        h('label', { className: 'dshNotes-check', title: selected ? t('deselectAll') : t('selectAll') },
+        h('div', { className: 'dshNotes-headRow' },
+          h('label', { className: 'dshNotes-check', title: selected ? t('deselectAll') : t('selectAll') },
+            h('input', {
+              type: 'checkbox', checked: !!selected,
+              onChange: () => onToggleSelect && onToggleSelect(note.id),
+              'aria-label': selected ? t('deselectAll') : t('selectAll'),
+            })
+          ),
           h('input', {
-            type: 'checkbox', checked: !!selected,
-            onChange: () => onToggleSelect && onToggleSelect(note.id),
-            'aria-label': selected ? t('deselectAll') : t('selectAll'),
-          })
+            className: 'dshNotes-heading', type: 'text',
+            value: note.heading,
+            placeholder: t('titlePlaceholder'),
+            onChange: (e) => onChange({ heading: e.target.value }),
+          }),
+          h('button', {
+            type: 'button', className: 'dshNotes-pin' + (note.pinned ? ' dshNotes-pinOn' : ''),
+            title: note.pinned ? t('unpin') : t('pin'), 'aria-label': note.pinned ? t('unpin') : t('pin'),
+            onClick: () => onChange({ pinned: !note.pinned }),
+          }, note.pinned ? '📌' : '📍')
         ),
-        h('button', {
-          type: 'button', className: 'dshNotes-pin' + (note.pinned ? ' dshNotes-pinOn' : ''),
-          title: note.pinned ? t('unpin') : t('pin'), 'aria-label': note.pinned ? t('unpin') : t('pin'),
-          onClick: () => onChange({ pinned: !note.pinned }),
-        }, note.pinned ? '📌' : '📍'),
-        h('input', {
-          className: 'dshNotes-heading', type: 'text',
-          value: note.heading,
-          placeholder: t('titlePlaceholder'),
-          onChange: (e) => onChange({ heading: e.target.value }),
-        }),
         h('textarea', {
           className: 'dshNotes-text',
           value: note.text,
