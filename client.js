@@ -406,6 +406,12 @@ window.__ModuleLoader__.load({
         setNotes((prev) => prev.map((n) => selectedIds.includes(n.id) ? { ...n, archived: target, updatedAt: now } : n))
         window.alert(fmt(t('bulkDone'), { count: selectedIds.length })); setSelectedIds([])
       }, [selectedIds, view])
+      const bulkRestore = useCallback(() => {
+        if (!selectedIds.length) return
+        if (!window.confirm(fmt(t('confirmRestoreSelected'), { count: selectedIds.length }))) return
+        setNotes((prev) => prev.map((n) => selectedIds.includes(n.id) ? { ...n, trashed: false, trashedAt: 0 } : n))
+        window.alert(fmt(t('restoreOk'), { count: selectedIds.length })); setSelectedIds([])
+      }, [selectedIds])
       const zoomIn = useCallback(() => setZoom((z) => Math.min(2, Math.round((z + 0.1) * 10) / 10)), [])
       const zoomOut = useCallback(() => setZoom((z) => Math.max(0.6, Math.round((z - 0.1) * 10) / 10)), [])
       const zoomReset = useCallback(() => setZoom(1), [])
@@ -482,7 +488,9 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'dshNotes-bulkBar' },
               h('span', { className: 'dshNotes-bulkCount' }, fmt(t('selected'), { count: selectedIds.length })),
               h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btnDanger', onClick: bulkDelete }, (view === 'trash' ? '✕ ' + t('deleteForever') : '🗑 ' + t('deleteSelected'))),
-              view === 'trash' ? null : h('button', { type: 'button', className: 'dshNotes-btn', onClick: bulkArchive }, view === 'archive' ? '↩ ' + t('unarchiveSelected') : '📁 ' + t('archiveSelected'))
+              view === 'trash'
+                ? h('button', { type: 'button', className: 'dshNotes-btn', onClick: bulkRestore }, '↩ ' + t('restore'))
+                : h('button', { type: 'button', className: 'dshNotes-btn', onClick: bulkArchive }, view === 'archive' ? '↩ ' + t('unarchiveSelected') : '📁 ' + t('archiveSelected'))
             )
           : null,
         h('div', { className: 'dshNotes-grid', style: { zoom: zoom } },
