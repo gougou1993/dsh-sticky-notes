@@ -47,6 +47,11 @@ window.__ModuleLoader__.load({
       export: '导出', import: '导入', exportOk: '已导出 {count} 张便利贴', importOk: '成功导入 {count} 张便利贴',
       importFail: '导入失败：文件格式不正确', confirmImport: '导入将追加到现有便利贴，继续？',
       nothingToExport: '没有可导出的便利贴',
+      selectAll: '全选', deselectAll: '取消全选', selected: '已选 {count} 张',
+      deleteSelected: '删除所选', archiveSelected: '归档所选', unarchiveSelected: '取消归档所选',
+      confirmDeleteSelected: '确定删除选中的 {count} 张便利贴？',
+      confirmArchiveSelected: '确定归档选中的 {count} 张便利贴？',
+      bulkDone: '已处理 {count} 张',
     }
     const en = {
       title: 'Sticky notes',
@@ -74,6 +79,11 @@ window.__ModuleLoader__.load({
       export: 'Export', import: 'Import', exportOk: 'Exported {count} notes', importOk: 'Imported {count} notes',
       importFail: 'Import failed: invalid file format', confirmImport: 'Import will append to existing notes. Continue?',
       nothingToExport: 'Nothing to export',
+      selectAll: 'Select all', deselectAll: 'Deselect all', selected: '{count} selected',
+      deleteSelected: 'Delete selected', archiveSelected: 'Archive selected', unarchiveSelected: 'Unarchive selected',
+      confirmDeleteSelected: 'Delete {count} selected notes?',
+      confirmArchiveSelected: 'Archive {count} selected notes?',
+      bulkDone: 'Processed {count} notes',
     }
 
     let t = (key) => (zh[key] || key)
@@ -161,6 +171,12 @@ window.__ModuleLoader__.load({
 .dshNotes-archive{border:0;background:transparent;color:#7a6a3a;cursor:pointer;font-size:13px;line-height:1;padding:2px 5px;border-radius:5px}
 .dshNotes-archiveOn{background:var(--dsw-alias-brand-primary);color:#fff}
 .dshNotes-archived{opacity:.75}
+.dshNotes-check{position:absolute;top:6px;left:8px;z-index:2;cursor:pointer;line-height:1}
+.dshNotes-check input{width:16px;height:16px;cursor:pointer;accent-color:#ff6b35}
+.dshNotes-selected{outline:2px solid #ff6b35;outline-offset:1px}
+.dshNotes-bulkBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 8px;margin-bottom:8px;border-radius:8px;background:var(--dsw-alias-bg-layer-2)}
+.dshNotes-bulkCount{font-size:12px;font-weight:600;color:var(--dsw-alias-brand-primary)}
+.dshNotes-btnDanger{color:#fff;background:#e5484d;border-color:transparent}
 .dshNotes-del{margin-left:auto;border:0;background:transparent;color:#7a3a2a;cursor:pointer;font-size:14px;line-height:1;padding:2px 5px;border-radius:5px}
 .dshNotes-del:hover{background:rgba(0,0,0,.10)}
 .dshNotes-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:180px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:13px;padding:20px}
@@ -202,8 +218,15 @@ window.__ModuleLoader__.load({
         ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
     }
 
-    function NoteCard({ note, onChange, onDelete, onArchive }) {
-      return h('div', { className: 'dshNotes-note' + (note.pinned ? ' dshNotes-pinned' : '') + (note.archived ? ' dshNotes-archived' : ''), style: { background: note.color } },
+    function NoteCard({ note, onChange, onDelete, onArchive, selected, onToggleSelect }) {
+      return h('div', { className: 'dshNotes-note' + (note.pinned ? ' dshNotes-pinned' : '') + (note.archived ? ' dshNotes-archived' : '') + (selected ? ' dshNotes-selected' : ''), style: { background: note.color } },
+        h('label', { className: 'dshNotes-check', title: selected ? t('deselectAll') : t('selectAll') },
+          h('input', {
+            type: 'checkbox', checked: !!selected,
+            onChange: () => onToggleSelect && onToggleSelect(note.id),
+            'aria-label': selected ? t('deselectAll') : t('selectAll'),
+          })
+        ),
         h('button', {
           type: 'button', className: 'dshNotes-pin' + (note.pinned ? ' dshNotes-pinOn' : ''),
           title: note.pinned ? t('unpin') : t('pin'), 'aria-label': note.pinned ? t('unpin') : t('pin'),
@@ -256,6 +279,7 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = useState('')
       const [zoom, setZoom] = useState(1)
       const [showArchived, setShowArchived] = useState(false)
+      const [selectedIds, setSelectedIds] = useState([])
       const fileRef = useRef(null)
       const first = useRef(true)
       useEffect(() => {
@@ -323,6 +347,24 @@ window.__ModuleLoader__.load({
         changeNote(id, { archived: false })
         window.alert(t('restoreOk'))
       }, [changeNote])
+
+      const toggleSelect = useCallback((id) => {
+        setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])
+      }, [])
+      const bulkDelete = useCallback(() => {
+        if (!selectedIds.length) return
+        if (!window.confirm(fmt(t('confirmDeleteSelected'), { count: selectedIds.length }))) return
+        setNotes((prev) => prev.filter((n) => !selectedIds.includes(n.id)))
+        window.alert(fmt(t('bulkDone'), { count: selectedIds.length })); setSelectedIds([])
+      }, [selectedIds])
+      const bulkArchive = useCallback(() => {
+        if (!selectedIds.length) return
+        const target = showArchived ? false : true
+        if (!window.confirm(fmt(t('confirmArchiveSelected'), { count: selectedIds.length }))) return
+        const now = Date.now()
+        setNotes((prev) => prev.map((n) => selectedIds.includes(n.id) ? { ...n, archived: target, updatedAt: now } : n))
+        window.alert(fmt(t('bulkDone'), { count: selectedIds.length })); setSelectedIds([])
+      }, [selectedIds, showArchived])
       const zoomIn = useCallback(() => setZoom((z) => Math.min(2, Math.round((z + 0.1) * 10) / 10)), [])
       const zoomOut = useCallback(() => setZoom((z) => Math.max(0.6, Math.round((z - 0.1) * 10) / 10)), [])
       const zoomReset = useCallback(() => setZoom(1), [])
@@ -340,6 +382,14 @@ window.__ModuleLoader__.load({
         return match.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
       }, [notes, query, showArchived])
 
+      const allVisibleSelected = useMemo(() =>
+        filtered.length > 0 && filtered.every((n) => selectedIds.includes(n.id)),
+        [filtered, selectedIds]
+      )
+      const toggleSelectAll = useCallback(() => {
+        if (allVisibleSelected) setSelectedIds([])
+        else setSelectedIds(filtered.map((n) => n.id))
+      }, [allVisibleSelected, filtered])
       return h('div', { className: 'dshNotes-root' },
         h('div', { className: 'dshNotes-head' },
           h('div', { className: 'dshNotes-title' }, t('title')),
@@ -351,11 +401,18 @@ window.__ModuleLoader__.load({
             placeholder: t('search'),
             onChange: (e) => setQuery(e.target.value),
           }),
+          filtered.length
+            ? h('button', {
+                type: 'button', className: 'dshNotes-btn',
+                title: allVisibleSelected ? t('deselectAll') : t('selectAll'),
+                onClick: toggleSelectAll,
+              }, allVisibleSelected ? '☑ ' + t('deselectAll') : '☐ ' + t('selectAll'))
+            : null,
           showArchived ? null : h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btn-primary', onClick: addNote }, '+ ' + t('add')),
           h('button', {
             type: 'button', className: 'dshNotes-btn' + (showArchived ? ' dshNotes-archiveOn' : ''),
             title: t('archived'),
-            onClick: () => setShowArchived((v) => !v),
+            onClick: () => { setShowArchived((v) => !v); setSelectedIds([]) },
           }, (showArchived ? '◀ ' + t('title') : '📁 ' + t('archived') + ' (' + archivedCount + ')')),
           h('button', { type: 'button', className: 'dshNotes-btn', title: t('export'), onClick: exportNotes }, t('export')),
           h('button', { type: 'button', className: 'dshNotes-btn', title: t('import'), onClick: () => fileRef.current && fileRef.current.click() }, t('import')),
@@ -370,6 +427,13 @@ window.__ModuleLoader__.load({
           h('span', null, fmt(t('count'), { count: showArchived ? archivedCount : notes.length - archivedCount })),
           h('span', null, t('saved'))
         ),
+        selectedIds.length
+          ? h('div', { className: 'dshNotes-bulkBar' },
+              h('span', { className: 'dshNotes-bulkCount' }, fmt(t('selected'), { count: selectedIds.length })),
+              h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btnDanger', onClick: bulkDelete }, '🗑 ' + t('deleteSelected')),
+              h('button', { type: 'button', className: 'dshNotes-btn', onClick: bulkArchive }, showArchived ? '↩ ' + t('unarchiveSelected') : '📁 ' + t('archiveSelected'))
+            )
+          : null,
         h('div', { className: 'dshNotes-grid', style: { zoom: zoom } },
           filtered.length === 0
             ? h('div', { className: 'dshNotes-empty' }, query.trim() ? t('noMatches') : (showArchived ? t('noArchived') : t('empty')))
@@ -378,6 +442,8 @@ window.__ModuleLoader__.load({
                 onChange: (patch) => changeNote(n.id, patch),
                 onDelete: () => deleteNote(n.id),
                 onArchive: showArchived ? () => unarchiveNote(n.id) : () => archiveNote(n.id),
+                selected: selectedIds.includes(n.id),
+                onToggleSelect: toggleSelect,
               }))
         )
       )
