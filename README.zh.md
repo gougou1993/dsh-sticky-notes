@@ -1,12 +1,12 @@
-# 便利贴（dsh-sticky-notes）
+# 便签（dsh-sticky-notes）
 
 一款运行在 DSH（DeepSeek Harness）中的轻量便签插件。左侧栏提供入口，打开后可在中央面板以彩色卡片形式记录想法，数据自动保存在浏览器本地。
 
 ## 插件信息
 
 - **包名**：`@oakzhong/dsh-sticky-notes`
-- **版本**：`1.1.15`
-- **入口**：`index.js`（包 / Host 半部）与 `client.js`（Client 半部）；界面入口为左侧栏「便利贴」
+- **版本**：`1.1.16`
+- **入口**：`index.js`（包 / Host 半部）与 `client.js`（Client 半部）；界面入口为左侧栏「便签」
 - **类型**：DSH Cordis bundle，Client 端插件（`dsh.client.platform: web`、`immediately: true`）；Host 半部为空实现，全部 UI 与逻辑在 Client
 
 ## 使用技术
@@ -24,7 +24,7 @@
 ## 功能
 
 ### 1. 便签管理
-- **新建**便利贴，自动生成一张带默认颜色的卡片
+- **新建**便签，自动生成一张带默认颜色的卡片
 - **标题 + 正文**两个输入区，直接编辑，输入即自动保存
 - **删除**单张便签（带确认提示）
 - **6 种颜色**一键切换卡片背景（黄 / 粉 / 绿 / 蓝 / 橙 / 紫）
@@ -76,14 +76,14 @@ dsh-sticky-notes/
 ## 安装与使用
 
 1. 通过插件管理器安装该 bundle（`install_bundle` 指向本目录）
-2. 左侧栏点击「便利贴」
-3. 点「新建便利贴」开始记录，标题和正文可随时编辑，自动保存
+2. 左侧栏点击「便签」
+3. 点「新建便签」开始记录，标题和正文可随时编辑，自动保存
 4. 用颜色按钮区分便签，用搜索快速定位，用缩放调整卡片大小
 
 ### 置顶与导入导出
-- **置顶**：点击便利贴右上角的图钉（📍/📌）置顶或取消；置顶便利贴排在最前，并带金色高亮边框。
-- **导出**：工具栏「导出」下载全部便利贴为 JSON（`sticky-notes.json`）。
-- **导入**：工具栏「导入」读取 JSON 文件，追加到现有便利贴；导入时重新生成 id 避免冲突，并校验颜色/时间等字段。
+- **置顶**：点击便签右上角的图钉（📍/📌）置顶或取消；置顶便签排在最前，并带金色高亮边框。
+- **导出**：工具栏「导出」下载全部便签为 JSON（`sticky-notes.json`）。
+- **导入**：工具栏「导入」读取 JSON 文件，追加到现有便签；导入时重新生成 id 避免冲突，并校验颜色/时间等字段。
 
 ### 归档功能
 - 便签卡片上的 📁 按钮可归档；归档后从主列表隐藏，进入「已归档」视图。
@@ -91,7 +91,7 @@ dsh-sticky-notes/
 - 归档状态随便签一起保存到 localStorage，导入/导出也包含归档标记。
 
 ## 发布（GitHub Actions）
-仓库带 `.github/workflows/release.yml`：推送版本 tag（如 `v1.1.15`）时自动读取 `package.json` 的版本，若 npm 上不存在该版本则发布到 npm（`npm publish --access public`）并用该 tag 创建 GitHub Release（自动生成 Release Notes，附带 `npm pack` 生成的 .tgz 离线安装包）。若该版本已发布则跳过，避免重复。需要在仓库 Secrets 配置 `NPM_TOKEN`（npm 发布令牌）；`GITHUB_TOKEN` 由 Actions 自动提供。
+仓库带 `.github/workflows/release.yml`：推送版本 tag（如 `v1.1.16`）时自动读取 `package.json` 的版本，若 npm 上不存在该版本则发布到 npm（`npm publish --access public`）并用该 tag 创建 GitHub Release（自动生成 Release Notes，附带 `npm pack` 生成的 .tgz 离线安装包）。若该版本已发布则跳过，避免重复。需要在仓库 Secrets 配置 `NPM_TOKEN`（npm 发布令牌）；`GITHUB_TOKEN` 由 Actions 自动提供。
 
 ### 多选批量操作
 - 每张便签底部工具栏（归档按钮后）有复选框；工具栏「全选 / 取消全选」可一键选中当前视图全部。
