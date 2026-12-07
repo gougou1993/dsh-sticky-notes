@@ -47,6 +47,13 @@ window.__ModuleLoader__.load({
       export: '导出', import: '导入', exportOk: '已导出 {count} 张便利贴', importOk: '成功导入 {count} 张便利贴',
       importFail: '导入失败：文件格式不正确', confirmImport: '导入将追加到现有便利贴，继续？',
       nothingToExport: '没有可导出的便利贴',
+      trash: '废纸篓', trashEmpty: '废纸篓是空的。',
+      trashCount: '{count} 张在废纸篓', moveToTrash: '移到废纸篓',
+      moveToTrashConfirm: '确定移到废纸篓？', restore: '放回原处', restoreOk: '已放回原处',
+      deleteForeverConfirm2: '彻底删除不可恢复，确定？',
+      emptyTrash: '清空废纸篓', emptyTrashConfirm: '确定清空废纸篓？将永久删除里面所有便利贴。', trashDone: '已移到废纸篓',
+      confirmDeleteSelected2: '确定将选中的 {count} 张移到废纸篓？',
+      confirmRestoreSelected: '确定将选中的 {count} 张放回原处？',
       selectAll: '全选', deselectAll: '取消全选', selected: '已选 {count} 张',
       deleteSelected: '删除所选', archiveSelected: '归档所选', unarchiveSelected: '取消归档所选',
       confirmDeleteSelected: '确定删除选中的 {count} 张便利贴？',
@@ -79,6 +86,13 @@ window.__ModuleLoader__.load({
       export: 'Export', import: 'Import', exportOk: 'Exported {count} notes', importOk: 'Imported {count} notes',
       importFail: 'Import failed: invalid file format', confirmImport: 'Import will append to existing notes. Continue?',
       nothingToExport: 'Nothing to export',
+      trash: 'Trash', trashEmpty: 'Trash is empty.',
+      trashCount: '{count} in trash', moveToTrash: 'Move to trash',
+      moveToTrashConfirm: 'Move to trash?', restore: 'Restore', restoreOk: 'Restored to notes',
+      deleteForeverConfirm2: 'Permanent deletion cannot be undone. Continue?',
+      emptyTrash: 'Empty trash', emptyTrashConfirm: 'Empty trash? All notes inside will be permanently deleted.', trashDone: 'Moved to trash',
+      confirmDeleteSelected2: 'Move {count} selected notes to trash?',
+      confirmRestoreSelected: 'Restore {count} selected notes?',
       selectAll: 'Select all', deselectAll: 'Deselect all', selected: '{count} selected',
       deleteSelected: 'Delete selected', archiveSelected: 'Archive selected', unarchiveSelected: 'Unarchive selected',
       confirmDeleteSelected: 'Delete {count} selected notes?',
@@ -113,6 +127,8 @@ window.__ModuleLoader__.load({
             color: COLORS.indexOf(n.color) >= 0 ? n.color : COLORS[0],
             pinned: Boolean(n.pinned),
             archived: Boolean(n.archived),
+            trashed: Boolean(n.trashed),
+            trashedAt: Number(n.trashedAt) || 0,
             createdAt: Number(n.createdAt) || Date.now(),
             updatedAt: Number(n.updatedAt) || Date.now(),
           }))
@@ -166,6 +182,8 @@ window.__ModuleLoader__.load({
 
 .dshNotes-archive{border:0;background:transparent;color:#7a6a3a;cursor:pointer;font-size:13px;line-height:1;padding:2px 5px;border-radius:5px}
 .dshNotes-archiveOn{background:var(--dsw-alias-brand-primary);color:#fff}
+.dshNotes-trashOn{background:#e5484d;color:#fff}
+.dshNotes-trashed{opacity:.7;filter:grayscale(.35)}
 .dshNotes-archived{opacity:.75}
 .dshNotes-headRow{display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 0 auto;margin-bottom:2px}
 .dshNotes-check{display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;line-height:1;padding:2px 4px;border-radius:6px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.12);transition:background .15s;min-height:20px;box-sizing:border-box}
@@ -220,8 +238,9 @@ window.__ModuleLoader__.load({
         ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
     }
 
-    function NoteCard({ note, onChange, onDelete, onArchive, selected, onToggleSelect }) {
-      return h('div', { className: 'dshNotes-note' + (note.pinned ? ' dshNotes-pinned' : '') + (note.archived ? ' dshNotes-archived' : '') + (selected ? ' dshNotes-selected' : ''), style: { background: note.color } },
+    function NoteCard({ note, onChange, onDelete, onArchive, selected, onToggleSelect, view }) {
+      const inTrash = view === 'trash'
+      return h('div', { className: 'dshNotes-note' + (note.pinned ? ' dshNotes-pinned' : '') + (note.archived ? ' dshNotes-archived' : '') + (inTrash ? ' dshNotes-trashed' : '') + (selected ? ' dshNotes-selected' : ''), style: { background: note.color } },
         h('div', { className: 'dshNotes-headRow' },
           h('input', {
             className: 'dshNotes-heading', type: 'text',
@@ -256,10 +275,10 @@ window.__ModuleLoader__.load({
           onArchive
             ? h('button', {
                 type: 'button', className: 'dshNotes-archive',
-                title: note.archived ? t('unarchive') : t('archive'),
-                'aria-label': note.archived ? t('unarchive') : t('archive'),
+                title: inTrash ? t('restore') : (note.archived ? t('unarchive') : t('archive')),
+                'aria-label': inTrash ? t('restore') : (note.archived ? t('unarchive') : t('archive')),
                 onClick: onArchive,
-              }, note.archived ? '↩' : '📁')
+              }, inTrash ? '↩' : (note.archived ? '↩' : '📁'))
             : null,
           h('label', { className: 'dshNotes-check', title: selected ? t('deselectAll') : t('selectAll') },
             h('input', {
@@ -269,9 +288,9 @@ window.__ModuleLoader__.load({
             })
           ),
           h('button', {
-            type: 'button', className: 'dshNotes-del', title: note.archived ? t('deleteForever') : t('delete'),
-            'aria-label': note.archived ? t('deleteForever') : t('delete'),
-            onClick: () => { if (window.confirm(note.archived ? t('deleteForeverConfirm') : t('clearConfirm'))) onDelete() },
+            type: 'button', className: 'dshNotes-del', title: inTrash ? t('deleteForever') : t('moveToTrash'),
+            'aria-label': inTrash ? t('deleteForever') : t('moveToTrash'),
+            onClick: () => { if (window.confirm(inTrash ? t('deleteForeverConfirm2') : t('moveToTrashConfirm'))) onDelete() },
           }, '✕')
         )
       )
@@ -282,7 +301,7 @@ window.__ModuleLoader__.load({
       const [notes, setNotes] = useState(readNotes)
       const [query, setQuery] = useState('')
       const [zoom, setZoom] = useState(1)
-      const [showArchived, setShowArchived] = useState(false)
+      const [view, setView] = useState('active')   // 'active' | 'archive' | 'trash'
       const [selectedIds, setSelectedIds] = useState([])
       const fileRef = useRef(null)
       const first = useRef(true)
@@ -321,6 +340,8 @@ window.__ModuleLoader__.load({
             color: COLORS.indexOf(n.color) >= 0 ? n.color : COLORS[i % COLORS.length],
             pinned: Boolean(n.pinned),
             archived: Boolean(n.archived),
+            trashed: Boolean(n.trashed),
+            trashedAt: Number(n.trashedAt) || 0,
             createdAt: Number(n.createdAt) || now,
             updatedAt: Number(n.updatedAt) || now,
           }))
@@ -337,11 +358,20 @@ window.__ModuleLoader__.load({
       const changeNote = useCallback((id, patch) => {
         setNotes((prev) => prev.map((n) => n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n))
       }, [])
-      const deleteNote = useCallback((id) => setNotes((prev) => prev.filter((n) => n.id !== id)), [])
-      const clearAll = useCallback(() => {
-        if (notes.length && window.confirm(t('clearConfirm'))) setNotes([])
-      }, [notes.length])
-      const archivedCount = useMemo(() => notes.filter((n) => n.archived).length, [notes])
+      // Delete = move to trash (soft delete); purge = permanent removal.
+      const deleteNote = useCallback((id) => {
+        setNotes((prev) => prev.map((n) => n.id === id ? { ...n, trashed: true, trashedAt: Date.now() } : n))
+      }, [])
+      const restoreNote = useCallback((id) => {
+        setNotes((prev) => prev.map((n) => n.id === id ? { ...n, trashed: false, trashedAt: 0 } : n))
+      }, [])
+      const purgeNote = useCallback((id) => setNotes((prev) => prev.filter((n) => n.id !== id)), [])
+      const emptyTrash = useCallback(() => {
+        if (!window.confirm(t('emptyTrashConfirm'))) return
+        setNotes((prev) => prev.filter((n) => !n.trashed))
+      }, [])
+      const archivedCount = useMemo(() => notes.filter((n) => n.archived && !n.trashed).length, [notes])
+      const trashCount = useMemo(() => notes.filter((n) => n.trashed).length, [notes])
       const archiveNote = useCallback((id) => {
         if (!window.confirm(t('archiveConfirm'))) return
         changeNote(id, { archived: true })
@@ -357,34 +387,43 @@ window.__ModuleLoader__.load({
       }, [])
       const bulkDelete = useCallback(() => {
         if (!selectedIds.length) return
-        if (!window.confirm(fmt(t('confirmDeleteSelected'), { count: selectedIds.length }))) return
-        setNotes((prev) => prev.filter((n) => !selectedIds.includes(n.id)))
+        if (view === 'trash') {
+          if (!window.confirm(fmt(t('deleteForeverConfirm2'), { count: selectedIds.length }))) return
+          setNotes((prev) => prev.filter((n) => !selectedIds.includes(n.id)))
+        } else {
+          if (!window.confirm(fmt(t('confirmDeleteSelected2'), { count: selectedIds.length }))) return
+          const now = Date.now()
+          setNotes((prev) => prev.map((n) => selectedIds.includes(n.id) ? { ...n, trashed: true, trashedAt: now } : n))
+        }
         window.alert(fmt(t('bulkDone'), { count: selectedIds.length })); setSelectedIds([])
-      }, [selectedIds])
+      }, [selectedIds, view])
       const bulkArchive = useCallback(() => {
         if (!selectedIds.length) return
-        const target = showArchived ? false : true
+        if (view === 'trash') return  // trash view uses restore instead
+        const target = view === 'archive' ? false : true
         if (!window.confirm(fmt(t('confirmArchiveSelected'), { count: selectedIds.length }))) return
         const now = Date.now()
         setNotes((prev) => prev.map((n) => selectedIds.includes(n.id) ? { ...n, archived: target, updatedAt: now } : n))
         window.alert(fmt(t('bulkDone'), { count: selectedIds.length })); setSelectedIds([])
-      }, [selectedIds, showArchived])
+      }, [selectedIds, view])
       const zoomIn = useCallback(() => setZoom((z) => Math.min(2, Math.round((z + 0.1) * 10) / 10)), [])
       const zoomOut = useCallback(() => setZoom((z) => Math.max(0.6, Math.round((z - 0.1) * 10) / 10)), [])
       const zoomReset = useCallback(() => setZoom(1), [])
 
       const filtered = useMemo(() => {
         const q = query.trim().toLowerCase()
-        const pool = notes.filter((n) => Boolean(n.archived) === showArchived)
+        let pool
+        if (view === 'trash') pool = notes.filter((n) => n.trashed)
+        else pool = notes.filter((n) => !n.trashed && Boolean(n.archived) === (view === 'archive'))
         const match = q
           ? pool.filter((n) =>
               (n.heading || '').toLowerCase().indexOf(q) >= 0 ||
               n.text.toLowerCase().indexOf(q) >= 0
             )
           : pool.slice()
-        // Pinned notes first, then preserve the original order within each group.
+        if (view === 'trash') return match.sort((a, b) => (b.trashedAt || 0) - (a.trashedAt || 0))
         return match.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
-      }, [notes, query, showArchived])
+      }, [notes, query, view])
 
       const allVisibleSelected = useMemo(() =>
         filtered.length > 0 && filtered.every((n) => selectedIds.includes(n.id)),
@@ -412,12 +451,20 @@ window.__ModuleLoader__.load({
                 onClick: toggleSelectAll,
               }, allVisibleSelected ? '☑ ' + t('deselectAll') : '☐ ' + t('selectAll'))
             : null,
-          showArchived ? null : h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btn-primary', onClick: addNote }, '+ ' + t('add')),
+          view === 'active' ? h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btn-primary', onClick: addNote }, '+ ' + t('add')) : null,
           h('button', {
-            type: 'button', className: 'dshNotes-btn' + (showArchived ? ' dshNotes-archiveOn' : ''),
+            type: 'button', className: 'dshNotes-btn' + (view === 'archive' ? ' dshNotes-archiveOn' : ''),
             title: t('archived'),
-            onClick: () => { setShowArchived((v) => !v); setSelectedIds([]) },
-          }, (showArchived ? '◀ ' + t('title') : '📁 ' + t('archived') + ' (' + archivedCount + ')')),
+            onClick: () => { setView(view === 'archive' ? 'active' : 'archive'); setSelectedIds([]) },
+          }, (view === 'archive' ? '◀ ' + t('title') : '📁 ' + t('archived') + ' (' + archivedCount + ')')),
+          h('button', {
+            type: 'button', className: 'dshNotes-btn' + (view === 'trash' ? ' dshNotes-trashOn' : ''),
+            title: t('trash'),
+            onClick: () => { setView(view === 'trash' ? 'active' : 'trash'); setSelectedIds([]) },
+          }, (view === 'trash' ? '◀ ' + t('title') : '🗑 ' + t('trash') + ' (' + trashCount + ')')),
+          view === 'trash' && trashCount
+            ? h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btnDanger', title: t('emptyTrash'), onClick: emptyTrash }, t('emptyTrash'))
+            : null,
           h('button', { type: 'button', className: 'dshNotes-btn', title: t('export'), onClick: exportNotes }, t('export')),
           h('button', { type: 'button', className: 'dshNotes-btn', title: t('import'), onClick: () => fileRef.current && fileRef.current.click() }, t('import')),
           h('input', { ref: fileRef, type: 'file', accept: '.json,application/json', style: { display: 'none' }, onChange: importNotes }),
@@ -428,26 +475,27 @@ window.__ModuleLoader__.load({
           )
         ),
         h('div', { className: 'dshNotes-meta' },
-          h('span', null, fmt(t('count'), { count: showArchived ? archivedCount : notes.length - archivedCount })),
+          h('span', null, fmt(t('count'), { count: view === 'trash' ? trashCount : (view === 'archive' ? archivedCount : notes.filter((n) => !n.trashed && !n.archived).length) })),
           h('span', null, t('saved'))
         ),
         selectedIds.length
           ? h('div', { className: 'dshNotes-bulkBar' },
               h('span', { className: 'dshNotes-bulkCount' }, fmt(t('selected'), { count: selectedIds.length })),
-              h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btnDanger', onClick: bulkDelete }, '🗑 ' + t('deleteSelected')),
-              h('button', { type: 'button', className: 'dshNotes-btn', onClick: bulkArchive }, showArchived ? '↩ ' + t('unarchiveSelected') : '📁 ' + t('archiveSelected'))
+              h('button', { type: 'button', className: 'dshNotes-btn dshNotes-btnDanger', onClick: bulkDelete }, (view === 'trash' ? '✕ ' + t('deleteForever') : '🗑 ' + t('deleteSelected'))),
+              view === 'trash' ? null : h('button', { type: 'button', className: 'dshNotes-btn', onClick: bulkArchive }, view === 'archive' ? '↩ ' + t('unarchiveSelected') : '📁 ' + t('archiveSelected'))
             )
           : null,
         h('div', { className: 'dshNotes-grid', style: { zoom: zoom } },
           filtered.length === 0
-            ? h('div', { className: 'dshNotes-empty' }, query.trim() ? t('noMatches') : (showArchived ? t('noArchived') : t('empty')))
+            ? h('div', { className: 'dshNotes-empty' }, query.trim() ? t('noMatches') : (view === 'trash' ? t('trashEmpty') : (view === 'archive' ? t('noArchived') : t('empty'))))
             : filtered.map((n) => h(NoteCard, {
                 key: n.id, note: n,
                 onChange: (patch) => changeNote(n.id, patch),
-                onDelete: () => deleteNote(n.id),
-                onArchive: showArchived ? () => unarchiveNote(n.id) : () => archiveNote(n.id),
+                onDelete: () => view === 'trash' ? purgeNote(n.id) : deleteNote(n.id),
+                onArchive: view === 'trash' ? () => restoreNote(n.id) : (view === 'archive' ? () => unarchiveNote(n.id) : () => archiveNote(n.id)),
                 selected: selectedIds.includes(n.id),
                 onToggleSelect: toggleSelect,
+                view,
               }))
         )
       )
