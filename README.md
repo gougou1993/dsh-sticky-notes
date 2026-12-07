@@ -5,7 +5,7 @@ A lightweight sticky-notes panel for DSH (DeepSeek Harness). It adds an entry to
 ## Plugin Info
 
 - **Package name**: `@oakzhong/dsh-sticky-notes`
-- **Version**: `1.1.14`
+- **Version**: `1.1.15`
 - **Entry**: `index.js` (package / Host half) and `client.js` (Client half); the UI entry is the left sidebar item **Sticky notes**
 - **Type**: DSH Cordis bundle, Client-side plugin (`dsh.client.platform: web`, `immediately: true`); the Host half is a no-op, all UI and logic live in the Client
 
@@ -89,7 +89,7 @@ dsh-sticky-notes/
 - Archive state is saved with each note in localStorage and is included in import/export.
 
 ## Publishing (GitHub Actions)
-`.github/workflows/release.yml` runs when you push a version tag (e.g. `v1.1.14`): it reads the version from `package.json`, and if that version is not yet on npm it publishes with `npm publish --access public` and creates a GitHub Release from that tag (auto-generated notes, with a `.tgz` tarball from `npm pack` attached for offline install). Already-published versions are skipped to avoid duplicates. Requires a repo Secret `NPM_TOKEN` (npm publish token); `GITHUB_TOKEN` is provided automatically.
+`.github/workflows/release.yml` runs when you push a version tag (e.g. `v1.1.15`): it reads the version from `package.json`, and if that version is not yet on npm it publishes with `npm publish --access public` and creates a GitHub Release from that tag (auto-generated notes, with a `.tgz` tarball from `npm pack` attached for offline install). Already-published versions are skipped to avoid duplicates. Requires a repo Secret `NPM_TOKEN` (npm publish token); `GITHUB_TOKEN` is provided automatically.
 
 ### Multi-select & bulk actions
 - Each note has a checkbox in the bottom toolbar (after the archive button); the toolbar "Select all / Deselect all" toggles all notes in the current view.
