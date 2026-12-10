@@ -5,7 +5,7 @@ A lightweight sticky-notes panel for DSH (DeepSeek Harness). It adds a left-side
 ## Plugin Info
 
 - **Package name**: `@oakzhong/dsh-sticky-notes`
-- **Version**: `1.1.26`
+- **Version**: `1.1.27`
 - **Entry**: `index.js` (package / Host half) and `client.js` (Client half); the UI entry is the left sidebar item **Sticky notes**
 - **Type**: DSH Cordis bundle (`dsh.client.platform: web`, `immediately: true`); the Client owns the UI, the Host owns persistence, agent tools and slash commands
 
@@ -89,7 +89,7 @@ dsh-sticky-notes/
 - Archive state is saved with each note in the Host-side JSON file and is included in import/export.
 
 ## Publishing (GitHub Actions)
-`.github/workflows/release.yml` runs when you push a version tag (e.g. `v1.1.26`): it reads the version from `package.json`, and if that version is not yet on npm it publishes with `npm publish --access public` and creates a GitHub Release from that tag (auto-generated notes, with a `.tgz` tarball from `npm pack` attached for offline install). Already-published versions are skipped to avoid duplicates. Requires a repo Secret `NPM_TOKEN` (npm publish token); `GITHUB_TOKEN` is provided automatically.
+`.github/workflows/release.yml` runs when you push a version tag (e.g. `v1.1.27`): it reads the version from `package.json`, and if that version is not yet on npm it publishes with `npm publish --access public` and creates a GitHub Release from that tag (auto-generated notes, with a `.tgz` tarball from `npm pack` attached for offline install). Already-published versions are skipped to avoid duplicates. Requires a repo Secret `NPM_TOKEN` (npm publish token); `GITHUB_TOKEN` is provided automatically.
 
 ### Multi-select & bulk actions
 - Each note has a checkbox in the bottom toolbar (after the archive button); the toolbar "Select all / Deselect all" toggles all notes in the current view.
@@ -113,6 +113,13 @@ Just describe what you want in natural language; the model calls the right tool.
 | --- | --- | --- |
 | `sticky_note_add` | Add a note and return its id | `text` (required, body), `heading` (optional title), `color` (optional, e.g. `#ffd75e`) |
 | `sticky_note_list` | List notes (index, id, title, body preview, update time) | `view` (optional: `active` default / `archive` / `trash`), `limit` (optional, default 20, max 100) |
+| `sticky_note_archive` | Archive a note (hidden from active list, reversible) | `id` or `query` (keyword; id wins if both given) |
+| `sticky_note_unarchive` | Unarchive a note back to the active list | same as above |
+| `sticky_note_delete` | Move a note to Trash (soft delete, reversible; not permanent) | same as above |
+| `sticky_note_restore` | Restore a note from Trash | same as above |
+
+> Archive/delete tools locate a note by exact `id` or by `query` keyword matched against heading/body. If a keyword matches several notes, the first is operated on and a hint is returned; use `id` for precision. All operations are reversible; no permanent delete or empty-trash.
+
 
 Example prompts:
 - `Add a sticky note: title "Shopping list", text "eggs, milk, bread"`
@@ -126,6 +133,12 @@ Example prompts:
 | --- | --- |
 | `/note add heading|text` | Add a note; use `|` to separate title from body (body required; without `|`, the whole text becomes the body) |
 | `/note list [active|archive|trash]` | List notes; defaults to `active` |
+| `/note archive <keyword|id>` | Archive a note |
+| `/note unarchive <keyword|id>` | Unarchive a note |
+| `/note delete <keyword|id>` | Move a note to Trash (soft delete, reversible) |
+| `/note restore <keyword|id>` | Restore a note from Trash |
+
+> `<keyword|id>` follows the same lookup as agent tools: pass an exact note id, or a keyword matched against heading/body (first match used with a hint when several match).
 
 Examples:
 ```

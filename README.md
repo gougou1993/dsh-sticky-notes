@@ -5,7 +5,7 @@
 ## 插件信息
 
 - **包名**：`@oakzhong/dsh-sticky-notes`
-- **版本**：`1.1.26`
+- **版本**：`1.1.27`
 - **入口**：`index.js`（包 / Host 半部）与 `client.js`（Client 半部）；界面入口为左侧栏「便签」
 - **类型**：DSH Cordis bundle（`dsh.client.platform: web`、`immediately: true`）；Client 负责 UI 与交互，Host 负责数据持久化、Agent Tool 与斜杠命令
 
@@ -91,7 +91,7 @@ dsh-sticky-notes/
 - 归档状态随便签一起存到宿主端 JSON 文件，导入/导出也包含归档标记。
 
 ## 发布（GitHub Actions）
-仓库带 `.github/workflows/release.yml`：推送版本 tag（如 `v1.1.26`）时自动读取 `package.json` 的版本，若 npm 上不存在该版本则发布到 npm（`npm publish --access public`）并用该 tag 创建 GitHub Release（自动生成 Release Notes，附带 `npm pack` 生成的 .tgz 离线安装包）。若该版本已发布则跳过，避免重复。需要在仓库 Secrets 配置 `NPM_TOKEN`（npm 发布令牌）；`GITHUB_TOKEN` 由 Actions 自动提供。
+仓库带 `.github/workflows/release.yml`：推送版本 tag（如 `v1.1.27`）时自动读取 `package.json` 的版本，若 npm 上不存在该版本则发布到 npm（`npm publish --access public`）并用该 tag 创建 GitHub Release（自动生成 Release Notes，附带 `npm pack` 生成的 .tgz 离线安装包）。若该版本已发布则跳过，避免重复。需要在仓库 Secrets 配置 `NPM_TOKEN`（npm 发布令牌）；`GITHUB_TOKEN` 由 Actions 自动提供。
 
 ### 多选批量操作
 - 每张便签底部工具栏（归档按钮后）有复选框；工具栏「全选 / 取消全选」可一键选中当前视图全部。
@@ -115,6 +115,12 @@ dsh-sticky-notes/
 | --- | --- | --- |
 | `sticky_note_add` | 新增一条便签，返回新便签 id | `text`（必填，正文）、`heading`（可选，标题）、`color`（可选，如 `#ffd75e`） |
 | `sticky_note_list` | 列出便签（编号、id、标题、正文摘要、更新时间） | `view`（可选：`active` 默认 / `archive` / `trash`）、`limit`（可选，默认 20，最大 100） |
+| `sticky_note_archive` | 归档便签（从主列表隐藏，可恢复） | `id` 或 `query`（关键词，二选一；都有时 id 优先）|
+| `sticky_note_unarchive` | 取消归档，放回主列表 | 同上 |
+| `sticky_note_delete` | 移到废纸篓（软删除，可恢复；非彻底删除）| 同上 |
+| `sticky_note_restore` | 从废纸篓放回原列表 | 同上 |
+
+> 归档/删除类工具通过 `id` 精确匹配，或 `query` 关键词在标题/正文里模糊匹配；关键词命中多条时操作第一条并提示，指定 id 更准确。所有操作都可逆，不含彻底删除/清空废纸篓。
 
 示例对话：
 - `帮我记一条便签：标题"购物清单"，内容"鸡蛋、牛奶、面包"`
@@ -130,6 +136,12 @@ dsh-sticky-notes/
 | --- | --- |
 | `/note add 标题|内容` | 新增便签，用 `|` 分隔标题与正文（正文必填；不带 `|` 则整段作为正文、标题留空）|
 | `/note list [active|archive|trash]` | 列出便签，默认 `active` |
+| `/note archive <关键词|id>` | 归档便签 |
+| `/note unarchive <关键词|id>` | 取消归档 |
+| `/note delete <关键词|id>` | 移到废纸篓（软删除，可恢复）|
+| `/note restore <关键词|id>` | 从废纸篓放回 |
+
+> `<关键词|id>` 与 Agent Tool 的定位方式一致：可传便签 id 精确匹配，或传关键词在标题/正文里模糊匹配（命中多条取第一条并提示）。
 
 示例：
 ```

@@ -107,6 +107,46 @@ function formatList(notes, view, limit) {
   return lines.length ? `${pool.length} note(s) in ${view}:\n` + lines.join('\n') : `No notes in ${view}.`
 }
 
+// Locate one note by exact id, falling back to a keyword match on heading/text.
+// scopeFn narrows the candidate pool (e.g. only active notes when archiving).
+function locateNote(notes, args, scopeFn) {
+  const pool = scopeFn ? notes.filter(scopeFn) : notes
+  const key = String(args.id || args.query || '').trim()
+  if (!key) return { error: '请提供 id 或关键词(query) 来指定便签。' }
+  const exact = pool.find((n) => n.id === key)
+  if (exact) return { note: exact, matches: 1 }
+  const q = key.toLowerCase()
+  const hits = pool.filter((n) =>
+    (n.heading || '').toLowerCase().includes(q) || (n.text || '').toLowerCase().includes(q))
+  if (!hits.length) return { error: `没有匹配「${key}」的便签（在当前范围内）。` }
+  return { note: hits[0], matches: hits.length }
+}
+
+// The four reversible mutations. All non-destructive: soft-delete only.
+const MUTATIONS = {
+  archive: { scope: (n) => !n.trashed && !n.archived, patch: (n) => { n.archived = true }, verb: '归档' },
+  unarchive: { scope: (n) => n.archived && !n.trashed, patch: (n) => { n.archived = false }, verb: '取消归档' },
+  delete: { scope: (n) => !n.trashed, patch: (n, now) => { n.trashed = true; n.trashedAt = now }, verb: '移到废纸篓' },
+  restore: { scope: (n) => n.trashed, patch: (n) => { n.trashed = false; n.trashedAt = 0 }, verb: '从废纸篓放回' },
+}
+
+// Shared by agent tools and slash commands: locate -> patch -> persist.
+async function applyMutation(args, op) {
+  const spec = MUTATIONS[op]
+  if (!spec) return { ok: false, text: `未知操作：${op}` }
+  const notes = await loadNotes()
+  const loc = locateNote(notes, args, spec.scope)
+  if (loc.error) return { ok: false, text: loc.error }
+  const now = Date.now()
+  spec.patch(loc.note, now)
+  loc.note.updatedAt = now
+  await saveNotes(notes)
+  const hint = loc.matches > 1
+    ? `（匹配到 ${loc.matches} 条，已操作第一条「${loc.note.heading || '(无标题)'}」；如需指定请用 id）`
+    : ''
+  return { ok: true, text: `已${spec.verb}便签 ${loc.note.id}：${loc.note.heading || '(无标题)'}${hint}` }
+}
+
 export function apply(ctx) {
   loadPromise = migrateLegacy() // lazy: first load waits for migration
 
@@ -181,6 +221,31 @@ export function apply(ctx) {
       },
     })
 
+    // Four reversible mutations as independent tools. Locate by id or keyword.
+    const locateParams = {
+      id: { type: 'string', description: 'Exact note id (preferred).' },
+      query: { type: 'string', description: 'Keyword to match against note heading or body when id is not known.' },
+    }
+    for (const [op, desc] of [
+      ['archive', 'Archive a note (hides it from the active list; reversible via unarchive).'],
+      ['unarchive', 'Unarchive a note (moves it back to the active list).'],
+      ['delete', 'Move a note to Trash (soft delete, reversible via restore). NOT a permanent delete.'],
+      ['restore', 'Restore a note from Trash back to its original list.'],
+    ]) {
+      regTool({
+        name: 'sticky_note_' + op,
+        description: desc + ' Provide either id or query; if both are given, id wins.',
+        parameters: locateParams,
+        output,
+        async execute(args) {
+          try {
+            const res = await applyMutation(args, op)
+            return res.text
+          } catch (e) { return `Failed to ${op} note: ${e.message}` }
+        },
+      })
+    }
+
     return () => { for (const d of disposers) { try { d?.() } catch (_) {} } }
   }, 'dsh-sticky-notes: host')
 
@@ -190,8 +255,9 @@ export function apply(ctx) {
     const defs = [
       {
         name: 'note',
-        description: 'Manage sticky notes: /note add <heading|text> or /note list [active|archive|trash]',
-        input: { hint: '[add <标题|内容>|list [view]]', syntax: 'add <heading|text> | list [view]' },
+        description: 'Manage sticky notes: /note add <heading|text>, /note list [view], /note archive|unarchive|delete|restore <keyword|id>',
+        input: { hint: '[add <标题|内容>|list [view]|archive|unarchive|delete|restore <关键词|id>]',
+          syntax: 'add <heading|text> | list [view] | archive|unarchive|delete|restore <keyword|id>' },
         async handler(invocation) {
           const raw = String(invocation.rawInput || '').trim()
           const op = raw.slice(0, raw.indexOf(' ') < 0 ? raw.length : raw.indexOf(' ')).toLowerCase()
@@ -210,7 +276,11 @@ export function apply(ctx) {
               const view = ['active', 'archive', 'trash'].includes(rest) ? rest : 'active'
               return { kind: 'success', text: formatList(await loadNotes(), view, 20) }
             }
-            return { kind: 'error', text: '用法：/note add 标题|内容 或 /note list [active|archive|trash]' }
+            if (['archive', 'unarchive', 'delete', 'restore'].includes(op)) {
+              const res = await applyMutation({ query: rest }, op)
+              return { kind: res.ok ? 'success' : 'error', text: res.text }
+            }
+            return { kind: 'error', text: '用法：/note add 标题|内容、/note list [view]、/note archive|unarchive|delete|restore <关键词|id>' }
           } catch (e) { return { kind: 'error', text: '便签操作失败：' + e.message } }
         },
       },
