@@ -16,7 +16,6 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-sticky-notes'
     const PANEL_ID = 'sticky-notes'
     const STYLE_ID = 'dsh-sticky-notes/css'
-    const STORAGE_KEY = 'dsh-sticky-notes.notes.v1'
 
     // Colors are artwork for the notes themselves; text always uses host tokens.
     const COLORS = ['#ffd75e', '#ff9fb2', '#9be7c4', '#9fd0ff', '#ffbf87', '#cbb6ff']
@@ -36,7 +35,7 @@ window.__ModuleLoader__.load({
       delete: '删除',
       color: '换颜色',
       count: '共 {count} 张',
-      saved: '已自动保存',
+      saved: '已自动保存', loading: '正在加载便签…',
       clearAll: '清空全部',
       archive: '归档', archived: '已归档', unarchive: '取消归档', archiveConfirm: '确定归档这张便签？',
       noArchived: '归档箱是空的。', archivedCount: '{count} 张已归档', restoreOk: '已恢复到便签列表', archiveOk: '已归档',
@@ -75,7 +74,7 @@ window.__ModuleLoader__.load({
       delete: 'Delete',
       color: 'Change color',
       count: '{count} notes',
-      saved: 'Saved automatically',
+      saved: 'Saved automatically', loading: 'Loading notes…',
       clearAll: 'Clear all',
       archive: 'Archive', archived: 'Archived', unarchive: 'Unarchive', archiveConfirm: 'Archive this note?',
       noArchived: 'Archive is empty.', archivedCount: '{count} archived', restoreOk: 'Restored to notes', archiveOk: 'Archived',
@@ -112,35 +111,40 @@ window.__ModuleLoader__.load({
     }
 
     // ---------------------------------------------------------- storage ----
-    function readNotes() {
-      try {
-        const raw = window.localStorage.getItem(STORAGE_KEY)
-        if (!raw) return []
-        const parsed = JSON.parse(raw)
-        if (!Array.isArray(parsed)) return []
-        return parsed
-          .filter((n) => n && typeof n === 'object')
-          .map((n) => ({
-            id: typeof n.id === 'string' ? n.id : makeId(),
-            heading: typeof n.heading === 'string' ? n.heading : '',
-            text: typeof n.text === 'string' ? n.text : '',
-            color: COLORS.indexOf(n.color) >= 0 ? n.color : COLORS[0],
-            pinned: Boolean(n.pinned),
-            archived: Boolean(n.archived),
-            trashed: Boolean(n.trashed),
-            trashedAt: Number(n.trashedAt) || 0,
-            createdAt: Number(n.createdAt) || Date.now(),
-            updatedAt: Number(n.updatedAt) || Date.now(),
-          }))
-      } catch (_) {
-        return []
-      }
+    function normalizeNotes(parsed) {
+      return (Array.isArray(parsed) ? parsed : [])
+        .filter((n) => n && typeof n === 'object')
+        .map((n) => ({
+          id: typeof n.id === 'string' ? n.id : makeId(),
+          heading: typeof n.heading === 'string' ? n.heading : '',
+          text: typeof n.text === 'string' ? n.text : '',
+          color: COLORS.indexOf(n.color) >= 0 ? n.color : COLORS[0],
+          pinned: Boolean(n.pinned),
+          archived: Boolean(n.archived),
+          trashed: Boolean(n.trashed),
+          trashedAt: Number(n.trashedAt) || 0,
+          createdAt: Number(n.createdAt) || Date.now(),
+          updatedAt: Number(n.updatedAt) || Date.now(),
+        }))
+    }
+
+    async function api(path, body) {
+      const res = await fetch('/api/dsh-sticky-notes/' + path, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status))
+      return data
+    }
+
+    async function readNotes() {
+      return normalizeNotes((await api('list')).notes) // throws on failure so caller can avoid overwriting
     }
 
     function writeNotes(notes) {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(notes))
-      } catch (_) {}
+      api('save', { notes }).catch(() => {})
     }
 
     // ----------------------------------------------------------- styles ----
@@ -298,17 +302,24 @@ window.__ModuleLoader__.load({
 
     // -------------------------------------------------------------- panel ----
     function NotesPanel() {
-      const [notes, setNotes] = useState(readNotes)
+      const [notes, setNotes] = useState([])
+      const [loading, setLoading] = useState(true)
+      const [loadFailed, setLoadFailed] = useState(false)
       const [query, setQuery] = useState('')
       const [zoom, setZoom] = useState(1)
       const [view, setView] = useState('active')   // 'active' | 'archive' | 'trash'
       const [selectedIds, setSelectedIds] = useState([])
       const fileRef = useRef(null)
-      const first = useRef(true)
       useEffect(() => {
-        if (first.current) { first.current = false; return }
+        let alive = true
+        readNotes().then((loaded) => { if (!alive) return; setNotes(loaded); setLoading(false) })
+          .catch(() => { if (alive) { setLoading(false); setLoadFailed(true) } })
+        return () => { alive = false }
+      }, [])
+      useEffect(() => {
+        if (loading || loadFailed) return   // never overwrite Host data with an empty list after a failed load
         writeNotes(notes)
-      }, [notes])
+      }, [notes, loading, loadFailed])
 
       const exportNotes = useCallback(() => {
         if (!notes.length) { window.alert(t('nothingToExport')); return }
@@ -494,8 +505,10 @@ window.__ModuleLoader__.load({
             )
           : null,
         h('div', { className: 'dshNotes-grid', style: { zoom: zoom } },
-          filtered.length === 0
-            ? h('div', { className: 'dshNotes-empty' }, query.trim() ? t('noMatches') : (view === 'trash' ? t('trashEmpty') : (view === 'archive' ? t('noArchived') : t('empty'))))
+          loading
+            ? h('div', { className: 'dshNotes-empty' }, t('loading'))
+            : filtered.length === 0
+              ? h('div', { className: 'dshNotes-empty' }, query.trim() ? t('noMatches') : (view === 'trash' ? t('trashEmpty') : (view === 'archive' ? t('noArchived') : t('empty'))))
             : filtered.map((n) => h(NoteCard, {
                 key: n.id, note: n,
                 onChange: (patch) => changeNote(n.id, patch),
