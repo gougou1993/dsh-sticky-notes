@@ -5,7 +5,7 @@
 ## 插件信息
 
 - **包名**：`@oakzhong/dsh-sticky-notes`
-- **版本**：`1.1.19`
+- **版本**：`1.1.20`
 - **入口**：`index.js`（包 / Host 半部）与 `client.js`（Client 半部）；界面入口为左侧栏「便签」
 - **类型**：DSH Cordis bundle，Client 端插件（`dsh.client.platform: web`、`immediately: true`）；Host 半部为空实现，全部 UI 与逻辑在 Client
 
@@ -91,7 +91,7 @@ dsh-sticky-notes/
 - 归档状态随便签一起保存到 localStorage，导入/导出也包含归档标记。
 
 ## 发布（GitHub Actions）
-仓库带 `.github/workflows/release.yml`：推送版本 tag（如 `v1.1.19`）时自动读取 `package.json` 的版本，若 npm 上不存在该版本则发布到 npm（`npm publish --access public`）并用该 tag 创建 GitHub Release（自动生成 Release Notes，附带 `npm pack` 生成的 .tgz 离线安装包）。若该版本已发布则跳过，避免重复。需要在仓库 Secrets 配置 `NPM_TOKEN`（npm 发布令牌）；`GITHUB_TOKEN` 由 Actions 自动提供。
+仓库带 `.github/workflows/release.yml`：推送版本 tag（如 `v1.1.20`）时自动读取 `package.json` 的版本，若 npm 上不存在该版本则发布到 npm（`npm publish --access public`）并用该 tag 创建 GitHub Release（自动生成 Release Notes，附带 `npm pack` 生成的 .tgz 离线安装包）。若该版本已发布则跳过，避免重复。需要在仓库 Secrets 配置 `NPM_TOKEN`（npm 发布令牌）；`GITHUB_TOKEN` 由 Actions 自动提供。
 
 ### 多选批量操作
 - 每张便签底部工具栏（归档按钮后）有复选框；工具栏「全选 / 取消全选」可一键选中当前视图全部。
